@@ -1,0 +1,18 @@
+Dataset Construction and Source Attribution
+
+This work is based on the IMDb and TMDb Movie Metadata Big Dataset (1M) available on Kaggle:
+
+https://www.kaggle.com/datasets/shubhamchandra235/imdb-and-tmdb-movie-metadata-big-dataset-1m
+
+The original dataset consists of large-scale, heterogeneous movie metadata integrating information from both IMDb and TMDb sources.
+
+To facilitate graph-based representation and analysis, the dataset was processed and transformed into a structured graph dataset, which is available at:
+
+https://www.kaggle.com/datasets/jovanamickovik/tmdb-imdb-graph-dataset
+
+During this transformation process, the raw tabular data was systematically cleaned, normalized, and decomposed into multiple relational CSV files. These files represent:
+
+Entity sets (nodes): such as movies, actors, directors, and genres
+Relationship sets (edges): such as cast associations, directorial links, and genre memberships
+
+This restructuring enables the conversion of conventional relational metadata into a graph-based data model, thereby supporting more advanced analytical tasks such as network analysis, relationship inference, and graph-based querying.
