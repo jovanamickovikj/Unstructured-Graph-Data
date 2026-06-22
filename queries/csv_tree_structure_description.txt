@@ -1,0 +1,10 @@
+Node {
+  id: number
+  name: string
+  description: string | null
+  query: string | null
+  isFolder: boolean
+  parentId: number | null
+}
+
+This CSV defines a list of nodes where each node represents either a folder or a Cypher query. Every node has an id, a name, optional description, optional query, a boolean isFolder, and an optional parentId used to group nodes into a hierarchy. Nodes with a parentId are considered children of the node with that matching id, allowing the flat list to be converted into a tree structure with nested children.

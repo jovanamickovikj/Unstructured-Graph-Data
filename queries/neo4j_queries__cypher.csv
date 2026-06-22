@@ -1,0 +1,111 @@
+name,description,query,id,parentId,isFolder
+Movies,,,0,,true
+01_database_overview,,"MATCH (n)
+RETURN labels(n) AS label, count(n) AS count
+ORDER BY count DESC;",1,0,false
+02_top_rated_movies,,"MATCH (m:Movie)
+WHERE m.vote_count > 1000
+RETURN m.title, m.release_year, m.vote_average, m.vote_count
+ORDER BY m.vote_average DESC
+LIMIT 10;",2,0,false
+03_most_prolific_directors,,"MATCH (p:Person)-[:DIRECTED]->(m:Movie)
+RETURN p.name AS director, count(m) AS movies
+ORDER BY movies DESC
+LIMIT 15;",3,0,false
+04_genre_distribution,,"MATCH (m:Movie)-[:IN_GENRE]->(g:Genre)
+RETURN g.name AS genre, count(m) AS total
+ORDER BY total DESC;",4,0,false
+05_movies_per_decade,,"MATCH (m:Movie)
+WHERE m.release_year > 1920 AND m.release_year <= 2024
+RETURN (m.release_year / 10) * 10 AS decade, count(m) AS total
+ORDER BY decade;",5,0,false
+06_self_directed_actors,,"MATCH (p:Person)-[:DIRECTED]->(m:Movie)<-[:ACTED_IN]-(p)
+RETURN p.name AS person, collect(m.title) AS films, count(m) AS count
+ORDER BY count DESC
+LIMIT 10;",6,0,false
+07_movie_recommendation,,"MATCH (m:Movie {title: ""The Dark Knight""})-[:IN_GENRE]->(g:Genre)<-[:IN_GENRE]-(rec:Movie)
+MATCH (m)-[:HAS_KEYWORD]->(k:Keyword)<-[:HAS_KEYWORD]-(rec)
+WHERE rec <> m
+WITH rec, count(DISTINCT g) AS sharedGenres, count(DISTINCT k) AS sharedKeywords
+RETURN rec.title, rec.release_year, rec.vote_average,
+       sharedGenres, sharedKeywords,
+       (sharedGenres * 2 + sharedKeywords) AS score
+ORDER BY score DESC
+LIMIT 10;",7,0,false
+08_dominant_genre_per_decade,,"MATCH (m:Movie)-[:IN_GENRE]->(g:Genre)
+WHERE m.release_year > 1950 AND m.release_year <= 2020
+WITH (m.release_year / 10) * 10 AS decade, g.name AS genre, count(m) AS total
+ORDER BY decade, total DESC
+WITH decade, collect({genre: genre, count: total})[0] AS top
+RETURN decade, top.genre AS dominant_genre, top.count AS movie_count
+ORDER BY decade;",8,0,false
+09_top_companies_by_revenue,,"MATCH (c:ProductionCompany)<-[:PRODUCED_BY]-(m:Movie)
+WITH c, count(m) AS total, avg(m.vote_average) AS avg_rating,
+     sum(m.revenue) AS total_revenue
+WHERE total > 20
+RETURN c.name AS company, total AS movies,
+       round(avg_rating * 100) / 100 AS avg_rating,
+       total_revenue
+ORDER BY total_revenue DESC
+LIMIT 15;",9,0,false
+10_composers_by_genre_range,,"MATCH (p:Person)-[:COMPOSED_FOR]->(m:Movie)-[:IN_GENRE]->(g:Genre)
+WITH p, collect(DISTINCT g.name) AS genres, count(DISTINCT m) AS movies
+WHERE movies > 5
+RETURN p.name AS composer, movies, genres
+ORDER BY size(genres) DESC
+LIMIT 10;",10,0,false
+11_hidden_gems_and_blockbuster_flops,,"MATCH (m:Movie)-[:IN_GENRE]->(g:Genre)
+WHERE m.revenue > 0 AND m.vote_count > 500
+WITH m, collect(g.name) AS genres
+WITH m, genres,
+     CASE
+       WHEN m.revenue > 500000000 AND m.vote_average < 6.0 THEN ""blockbuster_flop""
+       WHEN m.revenue < 10000000 AND m.vote_average > 7.5 THEN ""hidden_gem""
+       ELSE ""normal""
+     END AS category
+WHERE category <> ""normal""
+RETURN m.title, m.release_year, m.vote_average,
+       m.revenue, genres, category
+ORDER BY category, m.revenue DESC
+LIMIT 20;",11,0,false
+12_genre_bridging_actors,,"MATCH (p:Person)-[:ACTED_IN]->(m:Movie)-[:IN_GENRE]->(g:Genre)
+WHERE g.name IN [""Horror"", ""Comedy""]
+WITH p, g.name AS genre, count(DISTINCT m) AS movies
+WHERE movies >= 2
+WITH p, collect({genre: genre, count: movies}) AS breakdown
+WHERE size(breakdown) = 2
+RETURN p.name AS actor,
+       breakdown[0].genre AS genre1, breakdown[0].count AS count1,
+       breakdown[1].genre AS genre2, breakdown[1].count AS count2
+ORDER BY breakdown[0].count + breakdown[1].count DESC
+LIMIT 15;",12,0,false
+13_company_genre_specialization,,"MATCH (c:ProductionCompany)<-[:PRODUCED_BY]-(m:Movie)-[:IN_GENRE]->(g:Genre)
+WITH c, g.name AS genre, count(m) AS cnt
+ORDER BY cnt DESC
+WITH c, collect({genre: genre, count: cnt}) AS breakdown, sum(cnt) AS total
+WHERE total >= 15
+WITH c, breakdown[0] AS top, total
+WHERE round(top.count * 100.0 / total) >= 50
+RETURN c.name AS company, top.genre AS specialty,
+       top.count AS count, total,
+       round(top.count * 100.0 / total) AS pct
+ORDER BY pct DESC
+LIMIT 15;",13,0,false
+14_golden_era_by_decade_and_genre,,"MATCH (m:Movie)-[:IN_GENRE]->(g:Genre)
+WHERE m.release_year > 1950
+  AND m.release_year <= 2020
+  AND m.vote_count > 100
+WITH (m.release_year / 10) * 10 AS decade,
+     g.name AS genre,
+     avg(m.vote_average) AS avg_rating,
+     count(m) AS movie_count
+WHERE movie_count >= 10
+RETURN decade, genre,
+       round(avg_rating * 100) / 100 AS avg_rating,
+       movie_count
+ORDER BY avg_rating DESC
+LIMIT 20;",14,0,false
+15_shortest_path_between_actors,,"MATCH path = shortestPath(
+  (a:Person {name: ""Leonardo DiCaprio""})-[*]-(b:Person {name: ""Natalie Portman""})
+)
+RETURN path;",15,0,false
